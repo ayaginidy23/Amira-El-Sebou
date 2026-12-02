@@ -1,0 +1,13 @@
+# How dbt connects to Postgres (same values as db.py)
+project4:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 4357
+      user: postgres
+      password: postgres
+      dbname: project4
+      schema: gold
+      threads: 4

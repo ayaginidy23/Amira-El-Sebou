@@ -1,0 +1,200 @@
+# Single source of truth for every business number in the project.
+# Dashboards, the chatbot, the agents and the MCP server all read from here,
+# so the same question always gets the same answer.
+
+datasets:
+  sales:                                   # one row per invoice
+    table: gold.fct_sales
+    date_column: invoice_date
+    dimensions:
+      payment_status: payment_status
+      invoice_status: invoice_status
+      sales_person_id: sales_person_id
+      branch_id: branch_id
+      discount_reason: discount_reason_category
+      cancel_reason: cancel_reason_category
+      customer: golden_customer_id
+
+  items:                                   # one row per invoice line
+    table: gold.fct_invoice_items
+    date_column: invoice_date
+    dimensions:
+      product_category: product_category
+      product_category_ar: product_category_ar
+      product_id: product_id
+      product_name: catalog_product_name
+      price_override_reason: price_override_category
+      product_link_method: product_link_method
+      sales_person_id: sales_person_id
+
+  cash:                                    # one row per money movement
+    table: gold.fct_cash_movements
+    date_column: movement_date
+    dimensions:
+      source: source
+      direction: direction
+      category: category
+      payment_method: payment_method
+
+metrics:
+  # ---------------- Sales (invoices) ----------------
+  revenue:
+    dataset: sales
+    label: Revenue
+    label_ar: الإيرادات
+    description: Invoice totals after discount, cancelled invoices excluded.
+    sql: "sum(total_amount) filter (where not is_cancelled)"
+    format: currency
+
+  orders:
+    dataset: sales
+    label: Orders
+    label_ar: عدد الفواتير
+    description: Number of invoices, cancelled excluded.
+    sql: "count(*) filter (where not is_cancelled)"
+    format: number
+
+  average_order_value:
+    dataset: sales
+    label: Average order value
+    label_ar: متوسط قيمة الفاتورة
+    description: Revenue divided by orders.
+    sql: "sum(total_amount) filter (where not is_cancelled) / nullif(count(*) filter (where not is_cancelled), 0)"
+    format: currency
+
+  discount_total:
+    dataset: sales
+    label: Discounts given
+    label_ar: إجمالي الخصومات
+    description: Sum of discounts on non-cancelled invoices.
+    sql: "sum(discount_amount) filter (where not is_cancelled)"
+    format: currency
+
+  collected:
+    dataset: sales
+    label: Collected
+    label_ar: المحصّل
+    description: Amount already paid on non-cancelled invoices.
+    sql: "sum(paid_amount) filter (where not is_cancelled)"
+    format: currency
+
+  outstanding:
+    dataset: sales
+    label: Outstanding receivables
+    label_ar: المديونيات
+    description: Amount still owed on non-cancelled invoices.
+    sql: "sum(remaining_amount) filter (where not is_cancelled)"
+    format: currency
+
+  collection_rate_pct:
+    dataset: sales
+    label: Collection rate %
+    label_ar: نسبة التحصيل
+    description: Collected divided by revenue.
+    sql: "100.0 * sum(paid_amount) filter (where not is_cancelled) / nullif(sum(total_amount) filter (where not is_cancelled), 0)"
+    format: percent
+
+  cancellation_rate_pct:
+    dataset: sales
+    label: Cancellation rate %
+    label_ar: نسبة الإلغاء
+    description: Share of all invoices that were cancelled.
+    sql: "100.0 * count(*) filter (where is_cancelled) / nullif(count(*), 0)"
+    format: percent
+
+  active_customers:
+    dataset: sales
+    label: Active customers
+    label_ar: العملاء النشطين
+    description: Distinct real customers (after duplicate merging, placeholders excluded).
+    sql: "count(distinct golden_customer_id) filter (where not is_cancelled and not is_placeholder_customer)"
+    format: number
+
+  # ---------------- Products (invoice lines) ----------------
+  units_sold:
+    dataset: items
+    label: Units sold
+    label_ar: الكمية المباعة
+    description: Quantity sold, cancelled invoices excluded.
+    sql: "sum(quantity) filter (where not is_cancelled)"
+    format: number
+
+  item_revenue:
+    dataset: items
+    label: Line revenue
+    label_ar: إيرادات البنود
+    description: Sum of line totals, cancelled invoices excluded.
+    sql: "sum(line_revenue) filter (where not is_cancelled)"
+    format: currency
+
+  gross_profit_known:
+    dataset: items
+    label: Gross profit (known cost)
+    label_ar: مجمل الربح
+    description: Line revenue minus cost, only lines whose cost is known.
+    sql: "sum(line_gross_profit) filter (where not is_cancelled)"
+    format: currency
+
+  gross_margin_pct:
+    dataset: items
+    label: Gross margin %
+    label_ar: هامش الربح
+    description: Gross profit divided by revenue of lines with a known cost.
+    sql: "100.0 * sum(line_gross_profit) filter (where not is_cancelled) / nullif(sum(line_revenue) filter (where not is_cancelled and line_cost is not null), 0)"
+    format: percent
+
+  cost_coverage_pct:
+    dataset: items
+    label: Cost coverage %
+    label_ar: نسبة البنود معروفة التكلفة
+    description: Share of line revenue whose cost is known (how reliable the margin is).
+    sql: "100.0 * sum(line_revenue) filter (where not is_cancelled and line_cost is not null) / nullif(sum(line_revenue) filter (where not is_cancelled), 0)"
+    format: percent
+
+  below_cost_lines:
+    dataset: items
+    label: Lines sold below cost
+    label_ar: بنود اتباعت بخسارة
+    description: Number of lines sold at a price lower than their cost.
+    sql: "count(*) filter (where not is_cancelled and is_below_cost)"
+    format: number
+
+  price_realization_pct:
+    dataset: items
+    label: Price realization % (median)
+    label_ar: نسبة تحقيق سعر الكتالوج (الوسيط)
+    description: Median selling price as a percentage of the catalog price. Unreliable where catalog prices are outdated.
+    sql: "100.0 * percentile_cont(0.5) within group (order by price_realization) filter (where not is_cancelled)"
+    format: percent
+  # ---------------- Cash ----------------
+  cash_in:
+    dataset: cash
+    label: Cash in
+    label_ar: الداخل
+    description: All money coming in (payments and treasury additions).
+    sql: "sum(amount) filter (where direction = 'in')"
+    format: currency
+
+  cash_out:
+    dataset: cash
+    label: Cash out
+    label_ar: الخارج
+    description: All money going out (expenses and partner withdrawals).
+    sql: "sum(amount) filter (where direction = 'out')"
+    format: currency
+
+  net_cash_flow:
+    dataset: cash
+    label: Net cash flow
+    label_ar: صافي التدفق النقدي
+    description: Cash in minus cash out.
+    sql: "sum(signed_amount)"
+    format: currency
+
+  expenses:
+    dataset: cash
+    label: Expenses
+    label_ar: المصاريف
+    description: Total shop expenses.
+    sql: "sum(amount) filter (where source = 'expense')"
+    format: currency

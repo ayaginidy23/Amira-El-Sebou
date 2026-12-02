@@ -1,0 +1,27 @@
+# Main dbt project settings
+name: project4
+version: "1.0.0"
+config-version: 2
+
+# Which connection (from profiles.yml) this project uses
+profile: project4
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  project4:
+    # Staging: light renames and type fixes on top of Silver -> views (no data copied)
+    staging:
+      +schema: staging
+      +materialized: view
+    # Marts: business-ready fact and dimension tables -> Gold
+    # dbt re-applies these read-only grants every time it rebuilds a table
+    marts:
+      +schema: gold
+      +materialized: table
+      +grants:
+        select: ["app_reader", "chatbot_reader"]

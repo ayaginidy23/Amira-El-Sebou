@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: fct_sales
+    config:
+      indexes:
+        - columns: ["invoice_date"]
+        - columns: ["golden_customer_id"]
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: invoice_date
+        data_tests: [not_null]
+      - name: invoice_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["new", "cancelled", "delivered"]
+      - name: payment_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["paid", "partial", "unpaid"]
+
+  - name: fct_invoice_items
+    config:
+      indexes:
+        - columns: ["invoice_id"]
+        - columns: ["product_id"]
+        - columns: ["invoice_date"]
+    columns:
+      - name: invoice_item_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_sales')
+                field: invoice_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+
+  - name: fct_payments
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_sales')
+                field: invoice_id
+
+  - name: fct_cash_movements
+    config:
+      indexes:
+        - columns: ["movement_date"]
+    columns:
+      - name: movement_id
+        data_tests: [unique, not_null]
+      - name: direction
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["in", "out"]
+
+  - name: dim_customers
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+
+  - name: dim_customers_masked
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+
+  - name: dim_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: agg_daily_sales
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]

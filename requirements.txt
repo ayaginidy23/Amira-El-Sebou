@@ -1,0 +1,23 @@
+# Data + database
+pandas
+numpy
+sqlalchemy
+psycopg2-binary
+pgvector
+pyyaml
+
+# Local AI
+ollama
+pydantic
+
+# Warehouse
+dbt-postgres
+
+# API
+fastapi
+uvicorn
+
+# AI assistant
+langgraph
+mcp<2          # the code uses the 1.x API (FastMCP); 2.x renamed it
+sqlglot

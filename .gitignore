@@ -1,0 +1,37 @@
+# ---- data: never commit the company's data ----
+*.sql.gz
+*.dump
+db/init/*.sql
+*.csv
+*.xlsx
+*.parquet
+docs/data_quality_report.html
+docs/profile_report.txt
+docs/chatbot_eval.csv
+docs/run_log.txt
+
+# ---- old copies and local outputs ----
+*_old.py
+*.bak
+*.pkl
+*.log
+
+# ---- secrets ----
+.env
+.env.*
+backend/.app_secret
+
+# ---- environments and builds ----
+venv/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+frontend/dist/
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,20 @@
+# Tables dbt reads from. They are produced by the Python pipeline (Silver layer).
+version: 2
+
+sources:
+  - name: silver
+    schema: silver
+    tables:
+      - name: invoices
+      - name: invoice_items
+      - name: payments
+      - name: products
+      - name: customers
+      - name: customer_profile
+      - name: expenses
+      - name: treasury_additions
+      - name: partner_transactions
+      - name: sales_people
+      - name: branches
+      - name: product_mapping
+      - name: text_categories
